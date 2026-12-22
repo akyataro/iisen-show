@@ -1,0 +1,11 @@
+{
+  "name": "クイズ いいセン行きまSHOW！",
+  "short_name": "いいセンSHOW",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#0a1030",
+  "theme_color": "#0a1030",
+  "icons": [
+    { "src": "icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}
