@@ -1,7 +1,7 @@
 {
   "name": "クイズ いいセン行きまSHOW！",
   "short_name": "いいセンSHOW",
-  "start_url": ".",
+  "start_url": "./?app=2",
   "display": "standalone",
   "background_color": "#0a1030",
   "theme_color": "#0a1030",
@@ -24,5 +24,7 @@
       "type": "image/png",
       "purpose": "maskable"
     }
-  ]
+  ],
+  "id": "./?app=2",
+  "scope": "./"
 }
