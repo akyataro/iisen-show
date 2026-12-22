@@ -371,9 +371,14 @@ const FIREBASE_CONFIG = {
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const CAT_COLORS = ["#e63946", "#2a7de1", "#2ea86a", "#f2a007"];
+let currentScreen = "";
 function show(id) {
   document.querySelectorAll(".screen").forEach((e) => e.classList.toggle("active", e.id === id));
-  window.scrollTo(0, 0);
+  if (id !== currentScreen) {           // 画面が変わったときだけ先頭へ（回答中のスクロールを邪魔しない）
+    currentScreen = id;
+    window.scrollTo(0, 0);
+    document.documentElement.scrollTop = 0;
+  }
 }
 function banner(el, html) { el.innerHTML = html ? `<div class="banner">${html}</div>` : ""; }
 
