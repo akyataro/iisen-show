@@ -198,13 +198,13 @@
         <div class="d">お題だけ表示。答えは紙に書いて一斉オープン</div>
       </button>
       <button class="mode-btn" id="btnHost">
-        <span class="tag">親</span>
-        <div class="t">オンラインモード（親）</div>
-        <div class="d">部屋を作ってQRコードでみんなを招待</div>
+        <span class="tag">部屋を作る</span>
+        <div class="t">オンラインモード（部屋を作る）</div>
+        <div class="d">部屋を作ってQRコードでみんなを招待。作った人も参加します</div>
       </button>
       <button class="mode-btn join" id="btnJoin">
-        <span class="tag">参加</span>
-        <div class="t">オンラインモード（参加）</div>
+        <span class="tag">参加する</span>
+        <div class="t">オンラインモード（参加する）</div>
         <div class="d">部屋コードを入れて入室。答えはスマホで手書き</div>
       </button>
     </div>
@@ -216,7 +216,7 @@
     <div class="loading"><div class="spinner"></div><div id="loadingText">お題を読み込んでいます…</div></div>
   </section>
 
-  <!-- お題4枚（ローカル／親 共通） -->
+  <!-- お題4枚（ローカル／オンライン 共通） -->
   <section id="scr-choose" class="screen">
     <div class="head-bar">
       <div class="head-title" id="chooseTitle">お題を選んでください</div>
@@ -228,7 +228,10 @@
     </div>
     <div id="chooseBanner"></div>
     <div class="cards" id="cards"></div>
-    <p class="small-note">表示された4つのお題は、選ばれなかったものも含めて使用済みになります</p>
+    <p class="small-note" id="chooseNote">表示された4つのお題は、選ばれなかったものも含めて使用済みになります</p>
+    <div class="btn-row" id="takeoverRow" style="display:none">
+      <button class="btn sub" id="btnTakeover">親が不在のため、代わりに進める</button>
+    </div>
   </section>
 
   <!-- お題 大表示（ローカル） -->
@@ -242,10 +245,10 @@
     </div>
   </section>
 
-  <!-- 親：ロビー -->
+  <!-- オンライン：ロビー（全員） -->
   <section id="scr-lobby" class="screen">
     <div class="head-bar">
-      <div class="head-title">参加者を待っています</div>
+      <div class="head-title" id="lobbyTitle">参加者を待っています</div>
       <button class="icon-btn" id="btnLobbyTitle">タイトルへ</button>
     </div>
     <div class="panel">
@@ -262,22 +265,11 @@
     <div class="btn-row">
       <button class="btn" id="btnStartGame">ゲームスタート</button>
     </div>
+    <p class="small-note" id="lobbyWaitNote" style="display:none">部屋を作った人がゲームを始めるのを待っています…</p>
+    <p class="small-note">お題を選んで進行する「親」は、参加者の中で順番に交代します。最初の親は部屋を作った人です</p>
   </section>
 
-  <!-- 親：回答待ち -->
-  <section id="scr-host-wait" class="screen">
-    <div class="big-topic" id="hostBigTopic"></div>
-    <div style="margin-top:24px">
-      <div style="text-align:center;font-weight:800;color:#cdd8ff" id="waitCount"></div>
-      <div class="players" id="waitPlayers"></div>
-    </div>
-    <div class="btn-row">
-      <button class="btn" id="btnReveal">一斉オープン！</button>
-      <button class="btn sub" id="btnHostBackChoose">お題を選び直す</button>
-    </div>
-  </section>
-
-  <!-- 回答オープン（親・参加 共通） -->
+  <!-- 回答オープン（全員共通） -->
   <section id="scr-reveal" class="screen">
     <div class="big-topic" id="revealTopic" style="padding-top:22px;padding-bottom:22px"></div>
     <div class="answers" id="answers"></div>
@@ -286,7 +278,25 @@
       <button class="btn sub" id="btnRevealReset">リセット</button>
       <button class="btn sub" id="btnRevealTitle">タイトルへ</button>
     </div>
-    <p class="small-note" id="revealWaitNote" style="display:none">親が次のお題を選ぶのを待っています…</p>
+    <p class="small-note" id="revealWaitNote" style="display:none"></p>
+    <div class="btn-row" id="revealTakeoverRow" style="display:none">
+      <button class="btn sub" id="btnRevealTakeover">親が不在のため、代わりに進める</button>
+    </div>
+  </section>
+
+  <!-- 部屋を作る -->
+  <section id="scr-create" class="screen">
+    <div class="logo-wrap" style="margin-top:2vh">
+      <span class="logo-sub">クイズ</span>
+      <div class="logo" style="font-size:clamp(30px,8vw,54px)">いいセン行きま<span class="show">SHOW！</span></div>
+    </div>
+    <div class="form-box">
+      <div><label for="createName">なまえ</label>
+        <input type="text" id="createName" maxlength="12" autocomplete="off" placeholder="例：おとうさん"></div>
+      <button class="btn" id="btnDoCreate" style="width:100%">部屋を作る</button>
+      <button class="btn sub" id="btnCreateTitle" style="width:100%">タイトルへ</button>
+      <p class="small-note">部屋を作った人も参加者として答えます</p>
+    </div>
   </section>
 
   <!-- 参加：入室 -->
@@ -305,7 +315,7 @@
     </div>
   </section>
 
-  <!-- 参加：待機／回答 -->
+  <!-- オンライン：待機／回答（全員） -->
   <section id="scr-player" class="screen">
     <div class="head-bar">
       <div class="head-title" id="playerHead">待機中</div>
@@ -313,7 +323,7 @@
     </div>
     <div id="playerWait">
       <div class="panel" style="text-align:center">
-        <div style="font-size:22px;font-weight:800;line-height:1.7" id="playerWaitText">親がゲームを始めるのを待っています…</div>
+        <div style="font-size:22px;font-weight:800;line-height:1.7" id="playerWaitText">待機中…</div>
         <div class="players" id="playerLobbyList"></div>
       </div>
     </div>
@@ -342,6 +352,17 @@
         <button class="btn" id="btnSubmitAnswer">答えを送る</button>
       </div>
       <p class="small-note" id="submitNote">オープンまでは何度でも送り直せます</p>
+      <div id="parentPanel" style="display:none;margin-top:26px">
+        <div style="text-align:center;font-weight:800;color:#cdd8ff" id="waitCount"></div>
+        <div class="players" id="waitPlayers"></div>
+        <div class="btn-row">
+          <button class="btn" id="btnReveal">一斉オープン！</button>
+          <button class="btn sub" id="btnBackChoose">お題を選び直す</button>
+        </div>
+      </div>
+      <div class="btn-row" id="answerTakeoverRow" style="display:none">
+        <button class="btn sub" id="btnAnswerTakeover">親が不在のため、代わりに進める</button>
+      </div>
     </div>
   </section>
 
@@ -539,17 +560,20 @@ $("btnNextLocal").addEventListener("click", () => {
   saveLocal();
   renderChooseLocal();
 });
-$("btnReset").addEventListener("click", () => { if (mode === "local") resetLocal(); else hostReset(); });
+$("btnReset").addEventListener("click", () => { if (mode === "local") resetLocal(); else onlineReset(); });
 $("btnBigReset").addEventListener("click", resetLocal);
-$("btnToTitle").addEventListener("click", () => { detachRoom(); mode = null; show("scr-title"); });
+$("btnToTitle").addEventListener("click", () => { if (mode === "online") leaveRoom(); else { mode = null; show("scr-title"); } });
 $("btnBigTitle").addEventListener("click", () => { mode = null; show("scr-title"); });
 
 /* ============================================================
    オンラインモード（Firebase Realtime Database）
-   部屋の状態はサーバーに残るので、親の画面を閉じても
-   開き直せば続きから再開できる。Wi-Fiなし（モバイル回線）でもOK。
+   - 部屋を作った人も参加者として答える
+   - お題を選んで進行する「親」は参加者の中で順番に交代する
+     （最初の親は部屋を作った人。次へ進むたびに次の人へ）
+   - 部屋の状態はサーバーに残るので、画面を閉じても
+     開き直せば続きから再開できる。Wi-FiなしでもOK。
    ============================================================ */
-let mode = null;           // "local" | "host" | "player"
+let mode = null;           // "local" | "online"
 let db = null, roomRef = null, roomCode = null, roomData = null;
 let myPid = null, myName = "", lastPhase = "", lastAnswerKey = "", confettiRound = -1;
 
@@ -585,6 +609,17 @@ function playersList() {
   return Object.entries(p).map(([pid, v]) => ({ pid, ...v }))
     .sort((a, b) => (a.joinedAt || 0) - (b.joinedAt || 0));
 }
+function parentPlayer() { return playersList().find((p) => p.pid === roomData.parentPid) || null; }
+function creatorPlayer() { return playersList().find((p) => p.pid === roomData.creatorPid) || null; }
+function amParent() { return roomData && roomData.parentPid === myPid; }
+function amCreator() { return roomData && roomData.creatorPid === myPid; }
+function parentOffline() { const p = parentPlayer(); return !p || p.online === false; }
+function nextParentPid() {
+  const list = playersList();
+  if (!list.length) return myPid;
+  const i = list.findIndex((p) => p.pid === roomData.parentPid);
+  return list[(i + 1) % list.length].pid;
+}
 function playerChips(withStatus) {
   const list = playersList();
   if (!list.length) return `<div class="empty-note">まだ誰も入室していません</div>`;
@@ -592,10 +627,19 @@ function playerChips(withStatus) {
   return list.map((p) => {
     const done = !!answers[p.pid];
     const st = withStatus ? `<span class="st">${done ? "回答済み" : "考え中…"}</span>` : "";
-    return `<span class="player-chip ${done && withStatus ? "done" : ""} ${p.online === false ? "off" : ""}">${esc(p.name)}${st}</span>`;
+    const role = p.pid === roomData.parentPid ? `<span class="st" style="color:#e8a812">親</span>` : "";
+    return `<span class="player-chip ${done && withStatus ? "done" : ""} ${p.online === false ? "off" : ""}">${esc(p.name)}${role}${st}</span>`;
   }).join("");
 }
 function detachRoom() { if (roomRef) { roomRef.off(); roomRef = null; } }
+function leaveRoom() {
+  if (db && roomCode && myPid) {
+    db.ref(`rooms/${roomCode}/players/${myPid}`).update({ online: false }).catch(() => {});
+  }
+  detachRoom(); mode = null; roomData = null;
+  show("scr-title");
+  updateResumeNote();
+}
 function listenRoom() {
   detachRoom();
   roomRef = db.ref("rooms/" + roomCode);
@@ -605,8 +649,7 @@ function listenRoom() {
       alert("部屋が見つかりませんでした。最初からやり直してください");
       mode = null; show("scr-title"); return;
     }
-    if (mode === "host") renderHost();
-    else if (mode === "player") renderPlayer();
+    if (mode === "online") renderOnline();
   });
 }
 async function cleanupOldRooms() {
@@ -616,153 +659,88 @@ async function cleanupOldRooms() {
     snap.forEach((child) => { child.ref.remove(); });
   } catch (e) {}
 }
+function setIdentity(name) {
+  myName = name;
+  try {
+    myPid = localStorage.getItem("iisen_pid") || genId();
+    localStorage.setItem("iisen_pid", myPid);
+    localStorage.setItem("iisen_name", name);
+  } catch (e) { myPid = myPid || genId(); }
+}
+async function enterRoom(code, existingPlayers) {
+  roomCode = code;
+  const pRef = db.ref(`rooms/${code}/players/${myPid}`);
+  const existing = (existingPlayers || {})[myPid];
+  await pRef.set({ name: myName, joinedAt: existing?.joinedAt || Date.now(), online: true });
+  pRef.onDisconnect().update({ online: false });
+  try {
+    localStorage.setItem("iisen_last_room", code);
+    localStorage.setItem("iisen_host_room", code);
+  } catch (e) {}
+  mode = "online"; lastPhase = ""; lastAnswerKey = "";
+  $("playerNamePill").textContent = myName;
+  listenRoom();
+}
 
-/* ---------- 親 ---------- */
-async function startHost(resumeCode) {
+/* ---------- 部屋を作る（作った人も参加者） ---------- */
+$("btnHost").addEventListener("click", () => {
   if (!FIREBASE_CONFIG) { onlineUnavailable(); return; }
+  try { $("createName").value = localStorage.getItem("iisen_name") || ""; } catch (e) {}
+  show("scr-create");
+});
+$("btnCreateTitle").addEventListener("click", () => show("scr-title"));
+$("btnDoCreate").addEventListener("click", async () => {
+  const name = $("createName").value.trim();
+  if (!name) { alert("なまえを入力してください"); return; }
   show("scr-loading");
   $("loadingText").textContent = "部屋を準備しています…";
   try {
     await fetchTopics();
     await ensureFirebase();
-    if (resumeCode) {
-      roomCode = resumeCode.toUpperCase();
+    cleanupOldRooms();
+    setIdentity(name);
+    for (let i = 0; i < 8; i++) {
+      roomCode = genCode();
       const snap = await db.ref("rooms/" + roomCode).once("value");
-      if (!snap.exists()) { alert("その部屋はもうありません。新しく部屋を作ります"); return startHost(null); }
-    } else {
-      cleanupOldRooms();
-      for (let i = 0; i < 8; i++) {
-        roomCode = genCode();
-        const snap = await db.ref("rooms/" + roomCode).once("value");
-        if (!snap.exists()) break;
-      }
-      await db.ref("rooms/" + roomCode).set({
-        createdAt: Date.now(), phase: "lobby", round: 0,
-        usedJson: "[]", fourJson: "", chosenJson: "",
-      });
+      if (!snap.exists()) break;
     }
-    mode = "host"; lastPhase = "";
-    try { localStorage.setItem("iisen_host_room", roomCode); } catch (e) {}
-    listenRoom();
+    await db.ref("rooms/" + roomCode).set({
+      createdAt: Date.now(), phase: "lobby", round: 0,
+      creatorPid: myPid, parentPid: myPid,
+      usedJson: "[]", fourJson: "", chosenJson: "",
+      players: { [myPid]: { name: myName, joinedAt: Date.now(), online: true } },
+    });
+    await enterRoom(roomCode, {});
+  } catch (e) {
+    alert("オンラインに接続できませんでした。通信環境を確認してください");
+    show("scr-create");
+  }
+});
+async function resumeRoom(code) {
+  if (!FIREBASE_CONFIG) { onlineUnavailable(); return; }
+  let name = "";
+  try { name = localStorage.getItem("iisen_name") || ""; } catch (e) {}
+  if (!name) { $("joinCode").value = code.toUpperCase(); show("scr-join"); return; }
+  show("scr-loading");
+  $("loadingText").textContent = "部屋に戻っています…";
+  try {
+    await fetchTopics();
+    await ensureFirebase();
+    const snap = await db.ref("rooms/" + code.toUpperCase()).once("value");
+    if (!snap.exists()) { alert("その部屋はもうありません"); show("scr-title"); return; }
+    setIdentity(name);
+    const data = snap.val();
+    if (!data.creatorPid) {
+      await db.ref("rooms/" + code.toUpperCase()).update({ creatorPid: myPid, parentPid: myPid });
+    }
+    await enterRoom(code.toUpperCase(), data.players || {});
   } catch (e) {
     alert("オンラインに接続できませんでした。通信環境を確認してください");
     show("scr-title");
   }
 }
-function renderHost() {
-  const phase = roomData.phase;
-  if (phase === "lobby") {
-    $("roomCode").textContent = roomCode;
-    const url = location.origin + location.pathname + "?room=" + roomCode;
-    $("joinUrl").textContent = url;
-    drawQr(url);
-    const n = playersList().length;
-    $("playerCount").textContent = n ? `参加者 ${n}人` : "参加者を待っています…";
-    $("lobbyPlayers").innerHTML = playerChips(false);
-    $("btnStartGame").disabled = n === 0;
-    show("scr-lobby");
-  } else if (phase === "choosing") {
-    renderChooseHost();
-  } else if (phase === "answering") {
-    const chosen = JSON.parse(roomData.chosenJson);
-    $("hostBigTopic").innerHTML = bigTopicHtml(chosen);
-    const list = playersList();
-    const answers = roomData.answers || {};
-    const done = list.filter((p) => answers[p.pid]).length;
-    $("waitCount").textContent = `回答 ${done} / ${list.length}人`;
-    $("waitPlayers").innerHTML = playerChips(true);
-    $("btnReveal").disabled = done === 0;
-    show("scr-host-wait");
-  } else if (phase === "revealed") {
-    renderReveal(true);
-  }
-  lastPhase = phase;
-}
-async function drawQr(url) {
-  const box = $("qrBox");
-  if (box.dataset.url === url) return;
-  box.dataset.url = url;
-  try {
-    if (typeof qrcode === "undefined") {
-      await loadScript("https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js");
-    }
-    const qr = qrcode(0, "M");
-    qr.addData(url); qr.make();
-    box.innerHTML = qr.createSvgTag({ cellSize: 6, margin: 8, scalable: true });
-  } catch (e) { box.innerHTML = ""; }
-}
-function hostDraw(usedSet) {
-  const four = drawFour(usedSet);
-  db.ref("rooms/" + roomCode).update({
-    phase: "choosing",
-    fourJson: four ? JSON.stringify(four) : "",
-    chosenJson: "",
-    answers: null,
-    usedJson: JSON.stringify([...usedSet]),
-    round: (roomData.round || 0) + 1,
-  });
-}
-function renderChooseHost() {
-  $("chooseTitle").textContent = "お題を選んでください";
-  const usedSet = new Set(JSON.parse(roomData.usedJson || "[]"));
-  const rem = remainingCount(usedSet);
-  $("usedPill").textContent = `部屋 ${roomCode} ／ 残り ${rem.join(" / ")}`;
-  banner($("chooseBanner"), sourceNote());
-  const four = roomData.fourJson ? JSON.parse(roomData.fourJson) : null;
-  const box = $("cards");
-  if (!four) {
-    box.innerHTML = `<div class="panel" style="grid-column:1/-1;text-align:center">
-      <div style="font-size:22px;font-weight:800;line-height:1.7">お題がなくなりました！</div>
-      <p class="small-note">リセットすると最初から遊べます</p></div>`;
-  } else {
-    box.innerHTML = four.map((f, i) => `
-      <button class="card c${f.col}" data-i="${i}" style="animation-delay:${i * 0.09}s">
-        <span class="cat">${esc(f.cat)}</span>
-        <span class="topic">${esc(f.topic)}</span>
-      </button>`).join("");
-    box.querySelectorAll(".card").forEach((el) => el.addEventListener("click", () => {
-      const chosen = four[Number(el.dataset.i)];
-      db.ref("rooms/" + roomCode).update({
-        phase: "answering", chosenJson: JSON.stringify(chosen), answers: null,
-      });
-    }));
-  }
-  show("scr-choose");
-}
-function hostReset() {
-  if (!confirm("使用済みのお題をリセットして、最初からにしますか？")) return;
-  hostDraw(new Set());
-}
-$("btnHost").addEventListener("click", () => startHost(null));
-$("btnStartGame").addEventListener("click", () => hostDraw(new Set(JSON.parse(roomData.usedJson || "[]"))));
-$("btnReveal").addEventListener("click", () => db.ref("rooms/" + roomCode).update({ phase: "revealed" }));
-$("btnHostBackChoose").addEventListener("click", () =>
-  db.ref("rooms/" + roomCode).update({ phase: "choosing", chosenJson: "", answers: null }));
-$("btnNextRound").addEventListener("click", () => hostDraw(new Set(JSON.parse(roomData.usedJson || "[]"))));
-$("btnRevealReset").addEventListener("click", hostReset);
-$("btnLobbyTitle").addEventListener("click", () => { detachRoom(); mode = null; show("scr-title"); });
-$("btnRevealTitle").addEventListener("click", () => { detachRoom(); mode = null; show("scr-title"); });
 
-function renderReveal(asHost) {
-  const chosen = JSON.parse(roomData.chosenJson);
-  $("revealTopic").innerHTML = bigTopicHtml(chosen);
-  const answers = roomData.answers || {};
-  $("answers").innerHTML = playersList().map((p, i) => {
-    const a = answers[p.pid];
-    let body;
-    if (!a) body = `<div class="none">未回答</div>`;
-    else if (a.type === "draw") body = `<img src="${a.data}" alt="${esc(p.name)}の答え">`;
-    else body = `<div class="txt">${esc(a.data)}</div>`;
-    return `<div class="answer-card" style="animation-delay:${i * 0.22}s">
-      <div class="who">${esc(p.name)}</div>${body}</div>`;
-  }).join("");
-  $("revealBtns").style.display = asHost ? "flex" : "none";
-  $("revealWaitNote").style.display = asHost ? "none" : "block";
-  show("scr-reveal");
-  if (confettiRound !== roomData.round) { confettiRound = roomData.round; confetti(); }
-}
-
-/* ---------- 参加 ---------- */
+/* ---------- 参加する ---------- */
 $("btnJoin").addEventListener("click", () => {
   if (!FIREBASE_CONFIG) { onlineUnavailable(); return; }
   try {
@@ -780,57 +758,192 @@ $("btnDoJoin").addEventListener("click", async () => {
   show("scr-loading");
   $("loadingText").textContent = "入室しています…";
   try {
+    await fetchTopics();
     await ensureFirebase();
     const snap = await db.ref("rooms/" + code).once("value");
     if (!snap.exists()) { alert("その部屋コードの部屋が見つかりません"); show("scr-join"); return; }
-    roomCode = code; myName = name;
-    try {
-      myPid = localStorage.getItem("iisen_pid") || genId();
-      localStorage.setItem("iisen_pid", myPid);
-      localStorage.setItem("iisen_name", name);
-      localStorage.setItem("iisen_last_room", code);
-    } catch (e) { myPid = myPid || genId(); }
-    const pRef = db.ref(`rooms/${code}/players/${myPid}`);
-    const existing = (snap.val().players || {})[myPid];
-    await pRef.set({ name, joinedAt: existing?.joinedAt || Date.now(), online: true });
-    pRef.onDisconnect().update({ online: false });
-    mode = "player"; lastPhase = ""; lastAnswerKey = "";
-    $("playerNamePill").textContent = name;
-    listenRoom();
+    setIdentity(name);
+    await enterRoom(code, snap.val().players || {});
   } catch (e) {
     alert("入室できませんでした。通信環境を確認してください");
     show("scr-join");
   }
 });
-function renderPlayer() {
-  const phase = roomData.phase;
-  if (phase === "lobby" || phase === "choosing") {
-    $("playerHead").textContent = "待機中";
-    $("playerWait").style.display = "block";
-    $("playerAnswer").style.display = "none";
-    $("playerWaitText").textContent = phase === "lobby"
-      ? "親がゲームを始めるのを待っています…"
-      : "親がお題を選んでいます…";
-    $("playerLobbyList").innerHTML = playerChips(false);
-    show("scr-player");
-  } else if (phase === "answering") {
-    const chosen = JSON.parse(roomData.chosenJson);
-    $("playerHead").textContent = "答えを書いてください";
-    $("playerWait").style.display = "none";
-    $("playerAnswer").style.display = "block";
-    $("playerBigTopic").innerHTML = bigTopicHtml(chosen);
-    const key = roomData.round + ":" + chosen.topic;
-    if (key !== lastAnswerKey) {
-      lastAnswerKey = key;
-      clearDraw(); $("textAnswer").value = "";
-      $("submitNote").textContent = "オープンまでは何度でも送り直せます";
-      $("btnSubmitAnswer").textContent = "答えを送る";
+
+/* ---------- 進行（親が交代する） ---------- */
+function drawRound(usedSet, rotateParent) {
+  const four = drawFour(usedSet);
+  db.ref("rooms/" + roomCode).update({
+    phase: "choosing",
+    fourJson: four ? JSON.stringify(four) : "",
+    chosenJson: "",
+    answers: null,
+    usedJson: JSON.stringify([...usedSet]),
+    round: (roomData.round || 0) + 1,
+    parentPid: rotateParent ? nextParentPid() : roomData.parentPid,
+  });
+}
+function onlineReset() {
+  if (!confirm("使用済みのお題をリセットして、最初からにしますか？")) return;
+  drawRound(new Set(), false);
+}
+function takeover() {
+  db.ref("rooms/" + roomCode).update({ parentPid: myPid });
+}
+$("btnStartGame").addEventListener("click", () =>
+  drawRound(new Set(JSON.parse(roomData.usedJson || "[]")), false));
+$("btnNextRound").addEventListener("click", () =>
+  drawRound(new Set(JSON.parse(roomData.usedJson || "[]")), true));
+$("btnRevealReset").addEventListener("click", onlineReset);
+$("btnReveal").addEventListener("click", () =>
+  db.ref("rooms/" + roomCode).update({ phase: "revealed" }));
+$("btnBackChoose").addEventListener("click", () =>
+  db.ref("rooms/" + roomCode).update({ phase: "choosing", chosenJson: "", answers: null }));
+$("btnTakeover").addEventListener("click", takeover);
+$("btnAnswerTakeover").addEventListener("click", takeover);
+$("btnRevealTakeover").addEventListener("click", takeover);
+$("btnLobbyTitle").addEventListener("click", leaveRoom);
+$("btnRevealTitle").addEventListener("click", leaveRoom);
+
+async function drawQr(url) {
+  const box = $("qrBox");
+  if (box.dataset.url === url) return;
+  box.dataset.url = url;
+  try {
+    if (typeof qrcode === "undefined") {
+      await loadScript("https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js");
     }
-    show("scr-player");
-  } else if (phase === "revealed") {
-    renderReveal(false);
-  }
+    const qr = qrcode(0, "M");
+    qr.addData(url); qr.make();
+    box.innerHTML = qr.createSvgTag({ cellSize: 6, margin: 8, scalable: true });
+  } catch (e) { box.innerHTML = ""; }
+}
+
+function renderOnline() {
+  const phase = roomData.phase;
+  if (phase === "lobby") renderLobby();
+  else if (phase === "choosing") renderChooseOnline();
+  else if (phase === "answering") renderAnswer();
+  else if (phase === "revealed") renderReveal();
   lastPhase = phase;
+}
+function renderLobby() {
+  $("roomCode").textContent = roomCode;
+  const url = location.origin + location.pathname + "?room=" + roomCode;
+  $("joinUrl").textContent = url;
+  drawQr(url);
+  const n = playersList().length;
+  $("playerCount").textContent = `参加者 ${n}人`;
+  $("lobbyPlayers").innerHTML = playerChips(false);
+  const creator = creatorPlayer();
+  const canStart = amCreator() || !creator || creator.online === false;
+  $("btnStartGame").style.display = canStart ? "" : "none";
+  $("lobbyWaitNote").style.display = canStart ? "none" : "block";
+  show("scr-lobby");
+}
+function renderChooseOnline() {
+  const parent = parentPlayer();
+  $("chooseTitle").textContent = amParent()
+    ? "あなたが親です。お題を選んでください"
+    : `${parent ? parent.name : "親"}さんが親です。お題を選んでいます…`;
+  const usedSet = new Set(JSON.parse(roomData.usedJson || "[]"));
+  const rem = remainingCount(usedSet);
+  $("usedPill").textContent = `第${roomData.round}問 ／ 部屋 ${roomCode} ／ 残り ${rem.join(" / ")}`;
+  $("btnReset").style.display = amParent() ? "" : "none";
+  banner($("chooseBanner"), sourceNote());
+  $("chooseNote").textContent = amParent()
+    ? "表示された4つのお題は、選ばれなかったものも含めて使用済みになります"
+    : "親が選んだお題に、みんなで答えます";
+  $("takeoverRow").style.display = (!amParent() && parentOffline()) ? "flex" : "none";
+  const four = roomData.fourJson ? JSON.parse(roomData.fourJson) : null;
+  const box = $("cards");
+  if (!four) {
+    box.innerHTML = `<div class="panel" style="grid-column:1/-1;text-align:center">
+      <div style="font-size:22px;font-weight:800;line-height:1.7">お題がなくなりました！</div>
+      <p class="small-note">${amParent() ? "リセットすると最初から遊べます" : "親がリセットするのを待っています"}</p></div>`;
+  } else if (amParent()) {
+    box.innerHTML = four.map((f, i) => `
+      <button class="card c${f.col}" data-i="${i}" style="animation-delay:${i * 0.09}s">
+        <span class="cat">${esc(f.cat)}</span>
+        <span class="topic">${esc(f.topic)}</span>
+      </button>`).join("");
+    box.querySelectorAll(".card").forEach((el) => el.addEventListener("click", () => {
+      const chosen = four[Number(el.dataset.i)];
+      db.ref("rooms/" + roomCode).update({
+        phase: "answering", chosenJson: JSON.stringify(chosen), answers: null,
+      });
+    }));
+  } else {
+    box.innerHTML = four.map((f, i) => `
+      <div class="card static c${f.col}" style="animation-delay:${i * 0.09}s">
+        <span class="cat">${esc(f.cat)}</span>
+        <span class="topic">${esc(f.topic)}</span>
+      </div>`).join("");
+  }
+  show("scr-choose");
+}
+function renderAnswer() {
+  const chosen = JSON.parse(roomData.chosenJson);
+  $("playerHead").textContent = amParent()
+    ? "答えを書いてください（あなたが親です）"
+    : "答えを書いてください";
+  $("playerWait").style.display = "none";
+  $("playerAnswer").style.display = "block";
+  $("playerBigTopic").innerHTML = bigTopicHtml(chosen);
+  const key = roomData.round + ":" + chosen.topic;
+  if (key !== lastAnswerKey) {
+    lastAnswerKey = key;
+    clearDraw(); $("textAnswer").value = "";
+    $("submitNote").textContent = "オープンまでは何度でも送り直せます";
+    $("btnSubmitAnswer").textContent = "答えを送る";
+  }
+  $("parentPanel").style.display = amParent() ? "block" : "none";
+  if (amParent()) {
+    const list = playersList();
+    const answers = roomData.answers || {};
+    const done = list.filter((p) => answers[p.pid]).length;
+    $("waitCount").textContent = `回答 ${done} / ${list.length}人`;
+    $("waitPlayers").innerHTML = playerChips(true);
+    $("btnReveal").disabled = done === 0;
+  }
+  $("answerTakeoverRow").style.display = (!amParent() && parentOffline()) ? "flex" : "none";
+  show("scr-player");
+}
+function renderReveal() {
+  const chosen = JSON.parse(roomData.chosenJson);
+  $("revealTopic").innerHTML = bigTopicHtml(chosen);
+  const answers = roomData.answers || {};
+  $("answers").innerHTML = playersList().map((p, i) => {
+    const a = answers[p.pid];
+    let body;
+    if (!a) body = `<div class="none">未回答</div>`;
+    else if (a.type === "draw") body = `<img src="${a.data}" alt="${esc(p.name)}の答え">`;
+    else body = `<div class="txt">${esc(a.data)}</div>`;
+    const role = p.pid === roomData.parentPid ? "（親）" : "";
+    return `<div class="answer-card" style="animation-delay:${i * 0.22}s">
+      <div class="who">${esc(p.name)}${role}</div>${body}</div>`;
+  }).join("");
+  $("revealBtns").style.display = amParent() ? "flex" : "none";
+  const next = playersList().find((p) => p.pid === nextParentPid());
+  $("revealWaitNote").textContent = amParent() ? ""
+    : `次の親は${next ? next.name : ""}さんです。${parentPlayer() ? parentPlayer().name : "親"}さんが次に進めるのを待っています…`;
+  $("revealWaitNote").style.display = amParent() ? "none" : "block";
+  $("revealTakeoverRow").style.display = (!amParent() && parentOffline()) ? "flex" : "none";
+  show("scr-reveal");
+  if (confettiRound !== roomData.round) { confettiRound = roomData.round; confetti(); }
+}
+function updateResumeNote() {
+  try {
+    const saved = localStorage.getItem("iisen_host_room");
+    if (saved && FIREBASE_CONFIG) {
+      $("resumeNote").innerHTML =
+        `前回の部屋（${esc(saved)}）が残っています<br>
+         <button class="icon-btn" id="btnResume" style="margin-top:8px">部屋に戻る</button>`;
+      $("btnResume").addEventListener("click", () => resumeRoom(saved));
+      return;
+    }
+  } catch (e) {}
+  $("resumeNote").innerHTML = "";
 }
 
 /* ---------- 手書き ---------- */
@@ -926,17 +1039,9 @@ $("btnSubmitAnswer").addEventListener("click", async () => {
     try { $("joinName").value = localStorage.getItem("iisen_name") || ""; } catch (e) {}
     if (FIREBASE_CONFIG) { show("scr-join"); return; }
   }
-  if (host && FIREBASE_CONFIG) { startHost(host); return; }
+  if (host && FIREBASE_CONFIG) { resumeRoom(host); return; }
   show("scr-title");
-  try {
-    const saved = localStorage.getItem("iisen_host_room");
-    if (saved && FIREBASE_CONFIG) {
-      $("resumeNote").innerHTML =
-        `前回の部屋（${esc(saved)}）が残っています<br>
-         <button class="icon-btn" id="btnResume" style="margin-top:8px">親として部屋に戻る</button>`;
-      $("btnResume").addEventListener("click", () => startHost(saved));
-    }
-  } catch (e) {}
+  updateResumeNote();
 })();
 </script>
 </body>
