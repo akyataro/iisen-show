@@ -431,8 +431,8 @@ const SAMPLE = [
   { cat: "サンプルD", topics: ["サイコロを10回振って出た目の合計は？", "トランプ52枚の重さは何グラム？", "10円玉100枚の重さは何グラム？", "A4用紙100枚の厚さは何ミリ？", "消しゴム1個の重さは何グラム？", "鉛筆1本の長さは何センチ？"] },
 ];
 
-async function fetchTopics(force) {
-  if (topicsByCol && !force) return topicsByCol;
+async function fetchTopics() {
+  if (topicsByCol) return topicsByCol;
   try {
     const url = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json&headers=1&gid=${SHEET_GID}`;
     const res = await fetch(url, { cache: "no-store" });
@@ -453,7 +453,6 @@ async function fetchTopics(force) {
     topicsSource = "sheet";
     try { localStorage.setItem("iisen_topics_cache", JSON.stringify({ at: Date.now(), data: parsed })); } catch (e) {}
   } catch (e) {
-    if (topicsByCol) return topicsByCol;   // 再取得に失敗したら今のお題のまま続ける
     try {
       const cache = JSON.parse(localStorage.getItem("iisen_topics_cache") || "null");
       if (cache && cache.data) { topicsByCol = cache.data; topicsSource = "cache"; return topicsByCol; }
@@ -566,9 +565,8 @@ function renderBig() {
   $("bigTopic").innerHTML = bigTopicHtml(local.chosen);
   show("scr-big");
 }
-async function resetLocal() {
+function resetLocal() {
   if (!confirm("使用済みのお題をリセットして、最初からにしますか？")) return;
-  await fetchTopics(true);
   local.used = new Set(); local.four = null; local.chosen = null;
   saveLocal();
   local.four = drawFour(local.used);
@@ -576,8 +574,7 @@ async function resetLocal() {
   renderChooseLocal();
 }
 $("btnLocal").addEventListener("click", startLocal);
-$("btnNextLocal").addEventListener("click", async () => {
-  await fetchTopics(true);
+$("btnNextLocal").addEventListener("click", () => {
   local.chosen = null;
   local.four = drawFour(local.used);
   saveLocal();
@@ -794,8 +791,7 @@ $("btnDoJoin").addEventListener("click", async () => {
 });
 
 /* ---------- 進行（親が交代する） ---------- */
-async function drawRound(usedSet, rotateParent) {
-  await fetchTopics(true);
+function drawRound(usedSet, rotateParent) {
   const four = drawFour(usedSet);
   db.ref("rooms/" + roomCode).update({
     phase: "choosing",
