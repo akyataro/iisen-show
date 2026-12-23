@@ -857,7 +857,7 @@ $("btnCustomSubmit").addEventListener("click", () => {
     confetti();
   } else if (mode === "online" && amParent()) {
     db.ref("rooms/" + roomCode).update({
-      phase: "answering", chosenJson: JSON.stringify(chosen), answers: null,
+      phase: "answering", chosenJson: JSON.stringify({ ...chosen, at: Date.now() }), answers: null,
     });
   }
 });
@@ -932,7 +932,7 @@ function renderChooseOnline() {
     box.querySelectorAll(".card").forEach((el) => el.addEventListener("click", () => {
       const chosen = four[Number(el.dataset.i)];
       db.ref("rooms/" + roomCode).update({
-        phase: "answering", chosenJson: JSON.stringify(chosen), answers: null,
+        phase: "answering", chosenJson: JSON.stringify({ ...chosen, at: Date.now() }), answers: null,
       });
     }));
   } else {
@@ -952,7 +952,9 @@ function renderAnswer() {
   $("playerWait").style.display = "none";
   $("playerAnswer").style.display = "block";
   $("playerBigTopic").innerHTML = bigTopicHtml(chosen);
-  const key = roomData.round + ":" + chosen.topic;
+  // at（選択時刻）で区別する。「選び直す」で同じお題を選び直した場合も
+  // 回答は消えているので、手書き・入力・送信表示を必ず初期化する
+  const key = roomData.round + ":" + (chosen.at || chosen.topic);
   if (key !== lastAnswerKey) {
     lastAnswerKey = key;
     clearDraw(); $("textAnswer").value = "";
