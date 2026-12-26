@@ -425,6 +425,15 @@ function show(id) {
   }
 }
 function banner(el, html) { el.innerHTML = html ? `<div class="banner">${html}</div>` : ""; }
+/* 二重タップ／画面が切り替わった直後のタップ貫通で進行が二重に走るのを防ぐ。
+   お題を読んで選ぶ・答えを見て次へ進む、といった意図した操作は通常これより遅い。 */
+let lastActionAt = 0;
+function tryProgressionLock() {
+  const now = Date.now();
+  if (now - lastActionAt < 600) return false;
+  lastActionAt = now;
+  return true;
+}
 
 /* ---------------- お題の取得 ---------------- */
 let topicsByCol = null;   // [{cat, topics:[...]} x4]
@@ -559,6 +568,7 @@ function renderChooseLocal() {
         <span class="topic">${esc(f.topic)}</span>
       </button>`).join("");
     box.querySelectorAll(".card").forEach((el) => el.addEventListener("click", () => {
+      if (!tryProgressionLock()) return;
       local.chosen = local.four[Number(el.dataset.i)];
       saveLocal();
       renderBig();
@@ -573,6 +583,7 @@ function renderBig() {
 }
 function resetLocal() {
   if (!confirm("使用済みのお題をリセットして、最初からにしますか？")) return;
+  lastActionAt = Date.now();
   local.used = new Set(); local.four = null; local.chosen = null;
   saveLocal();
   local.four = drawFour(local.used);
@@ -581,6 +592,7 @@ function resetLocal() {
 }
 $("btnLocal").addEventListener("click", startLocal);
 $("btnNextLocal").addEventListener("click", () => {
+  if (!tryProgressionLock()) return;
   local.chosen = null;
   local.four = drawFour(local.used);
   saveLocal();
@@ -600,7 +612,7 @@ $("btnBigTitle").addEventListener("click", () => { mode = null; show("scr-title"
      開き直せば続きから再開できる。Wi-FiなしでもOK。
    ============================================================ */
 let mode = null;           // "local" | "online"
-let db = null, roomRef = null, roomCode = null, roomData = null;
+let db = null, roomRef = null, connectedRef = null, roomCode = null, roomData = null;
 let myPid = null, myName = "", lastPhase = "", lastAnswerKey = "", confettiRound = -1;
 
 function loadScript(src) {
@@ -646,34 +658,58 @@ function nextParentPid() {
   const i = list.findIndex((p) => p.pid === roomData.parentPid);
   return list[(i + 1) % list.length].pid;
 }
+function currentChosenAt() {
+  try { return JSON.parse((roomData && roomData.chosenJson) || "{}").at || null; } catch (e) { return null; }
+}
+/* 前のお題への送信が遅れて届いた答えを、今のお題の答えとして数えない・見せない。
+   chosenAt の無い旧形式の答えは、移行直後のラウンドを壊さないためそのまま扱う。 */
+function validAnswer(a) {
+  if (!a) return null;
+  const at = currentChosenAt();
+  if (a.chosenAt != null && at != null && a.chosenAt !== at) return null;
+  return a;
+}
 function playerChips(withStatus) {
   const list = playersList();
   if (!list.length) return `<div class="empty-note">まだ誰も入室していません</div>`;
   const answers = (roomData && roomData.answers) || {};
   return list.map((p) => {
-    const done = !!answers[p.pid];
+    const done = !!validAnswer(answers[p.pid]);
     const st = withStatus ? `<span class="st">${done ? "回答済み" : "考え中…"}</span>` : "";
     const role = p.pid === roomData.parentPid ? `<span class="st" style="color:#e8a812">親</span>` : "";
     return `<span class="player-chip ${done && withStatus ? "done" : ""} ${p.online === false ? "off" : ""}">${esc(p.name)}${role}${st}</span>`;
   }).join("");
 }
-function detachRoom() { if (roomRef) { roomRef.off(); roomRef = null; } }
+function detachRoom() {
+  if (roomRef) { roomRef.off(); roomRef = null; }
+  if (connectedRef) { connectedRef.off(); connectedRef = null; }
+}
+function clearSavedRoom(code) {
+  try {
+    if (!code || localStorage.getItem("iisen_host_room") === code) localStorage.removeItem("iisen_host_room");
+    if (!code || localStorage.getItem("iisen_last_room") === code) localStorage.removeItem("iisen_last_room");
+  } catch (e) {}
+}
 function leaveRoom() {
-  if (db && roomCode && myPid) {
-    db.ref(`rooms/${roomCode}/players/${myPid}`).update({ online: false }).catch(() => {});
+  const code = roomCode, pid = myPid;
+  detachRoom(); mode = null; roomData = null;   // 先に切断監視を止め、退出後に online へ戻らないようにする
+  if (db && code && pid) {
+    db.ref(`rooms/${code}/players/${pid}`).update({ online: false }).catch(() => {});
   }
-  detachRoom(); mode = null; roomData = null;
   show("scr-title");
   updateResumeNote();
 }
 function listenRoom() {
-  detachRoom();
+  if (roomRef) { roomRef.off(); roomRef = null; }   // connectedRef（在室監視）は残す
   roomRef = db.ref("rooms/" + roomCode);
   roomRef.on("value", (snap) => {
     roomData = snap.val();
     if (!roomData) {
+      const code = roomCode;
+      detachRoom(); mode = null; clearSavedRoom(code);
+      show("scr-title"); updateResumeNote();
       alert("部屋が見つかりませんでした。最初からやり直してください");
-      mode = null; show("scr-title"); return;
+      return;
     }
     if (mode === "online") renderOnline();
   });
@@ -704,6 +740,15 @@ async function enterRoom(code, existingPlayers) {
     localStorage.setItem("iisen_host_room", code);
   } catch (e) {}
   mode = "online"; lastPhase = ""; lastAnswerKey = "";
+  // 一度切断されると onDisconnect で online:false になる。再接続時に戻さないと
+  // 本人が画面を開いていても「親が不在」扱いになり、代わり進行が出てしまう。
+  if (connectedRef) connectedRef.off();
+  connectedRef = db.ref(".info/connected");
+  connectedRef.on("value", (snap) => {
+    if (snap.val() !== true || mode !== "online" || roomCode !== code) return;
+    pRef.onDisconnect().update({ online: false });
+    pRef.update({ online: true }).catch(() => {});
+  });
   $("playerNamePill").textContent = myName;
   listenRoom();
 }
@@ -753,7 +798,12 @@ async function resumeRoom(code) {
     await fetchTopics();
     await ensureFirebase();
     const snap = await db.ref("rooms/" + code.toUpperCase()).once("value");
-    if (!snap.exists()) { alert("その部屋はもうありません"); show("scr-title"); return; }
+    if (!snap.exists() || !snap.val().phase) {
+      clearSavedRoom(code.toUpperCase());
+      show("scr-title"); updateResumeNote();
+      alert("その部屋はもうありません");
+      return;
+    }
     setIdentity(name);
     const data = snap.val();
     if (!data.creatorPid) {
@@ -787,7 +837,10 @@ $("btnDoJoin").addEventListener("click", async () => {
     await fetchTopics();
     await ensureFirebase();
     const snap = await db.ref("rooms/" + code).once("value");
-    if (!snap.exists()) { alert("その部屋コードの部屋が見つかりません"); show("scr-join"); return; }
+    if (!snap.exists() || !snap.val().phase) {
+      clearSavedRoom(code);
+      alert("その部屋コードの部屋が見つかりません"); show("scr-join"); return;
+    }
     setIdentity(name);
     await enterRoom(code, snap.val().players || {});
   } catch (e) {
@@ -797,9 +850,12 @@ $("btnDoJoin").addEventListener("click", async () => {
 });
 
 /* ---------- 進行（親が交代する） ---------- */
-function drawRound(usedSet, rotateParent) {
+function drawRound(usedSet, rotateParent, force) {
+  if (force) lastActionAt = Date.now();
+  else if (!tryProgressionLock()) return;
   const four = drawFour(usedSet);
   db.ref("rooms/" + roomCode).update({
+    createdAt: Date.now(),   // 進行のたびに更新し、遊んでいる最中の部屋が24時間掃除で消えないようにする
     phase: "choosing",
     fourJson: four ? JSON.stringify(four) : "",
     chosenJson: "",
@@ -810,21 +866,32 @@ function drawRound(usedSet, rotateParent) {
   });
 }
 function onlineReset() {
+  if (!roomData || (roomData.phase !== "choosing" && roomData.phase !== "revealed")) return;
   if (!confirm("使用済みのお題をリセットして、最初からにしますか？")) return;
-  drawRound(new Set(), false);
+  drawRound(new Set(), false, true);
 }
 function takeover() {
+  if (!roomData || amParent() || !parentOffline()) return;
+  if (!tryProgressionLock()) return;
   db.ref("rooms/" + roomCode).update({ parentPid: myPid });
 }
-$("btnStartGame").addEventListener("click", () =>
-  drawRound(new Set(JSON.parse(roomData.usedJson || "[]")), false));
-$("btnNextRound").addEventListener("click", () =>
-  drawRound(new Set(JSON.parse(roomData.usedJson || "[]")), true));
+$("btnStartGame").addEventListener("click", () => {
+  if (!roomData || roomData.phase !== "lobby") return;
+  drawRound(new Set(JSON.parse(roomData.usedJson || "[]")), false);
+});
+$("btnNextRound").addEventListener("click", () => {
+  if (!roomData || roomData.phase !== "revealed") return;
+  drawRound(new Set(JSON.parse(roomData.usedJson || "[]")), true);
+});
 $("btnRevealReset").addEventListener("click", onlineReset);
-$("btnReveal").addEventListener("click", () =>
-  db.ref("rooms/" + roomCode).update({ phase: "revealed" }));
-$("btnBackChoose").addEventListener("click", () =>
-  db.ref("rooms/" + roomCode).update({ phase: "choosing", chosenJson: "", answers: null }));
+$("btnReveal").addEventListener("click", () => {
+  if (!roomData || roomData.phase !== "answering" || !tryProgressionLock()) return;
+  db.ref("rooms/" + roomCode).update({ phase: "revealed" });
+});
+$("btnBackChoose").addEventListener("click", () => {
+  if (!roomData || roomData.phase !== "answering" || !tryProgressionLock()) return;
+  db.ref("rooms/" + roomCode).update({ phase: "choosing", chosenJson: "", answers: null });
+});
 $("btnTakeover").addEventListener("click", takeover);
 $("btnAnswerTakeover").addEventListener("click", takeover);
 $("btnRevealTakeover").addEventListener("click", takeover);
@@ -847,6 +914,9 @@ $("btnCustomSubmit").addEventListener("click", () => {
   const topic = $("customTopicInput").value.trim();
   if (!topic) { alert("お題を入力してください"); return; }
   const chosen = { col: 4, cat: "自作お題", topic };
+  const willAct = mode === "local" ||
+    (mode === "online" && amParent() && roomData.phase === "choosing");
+  if (willAct && !tryProgressionLock()) return;   // 入力内容を消す前に判定する
   customFormOpen = false;
   $("customTopicInput").value = "";
   syncCustomForm();
@@ -855,7 +925,7 @@ $("btnCustomSubmit").addEventListener("click", () => {
     saveLocal();
     renderBig();
     confetti();
-  } else if (mode === "online" && amParent()) {
+  } else if (mode === "online" && amParent() && roomData.phase === "choosing") {
     db.ref("rooms/" + roomCode).update({
       phase: "answering", chosenJson: JSON.stringify({ ...chosen, at: Date.now() }), answers: null,
     });
@@ -930,6 +1000,8 @@ function renderChooseOnline() {
         <span class="topic">${esc(f.topic)}</span>
       </button>`).join("");
     box.querySelectorAll(".card").forEach((el) => el.addEventListener("click", () => {
+      if (!roomData || roomData.phase !== "choosing" || !amParent()) return;
+      if (!tryProgressionLock()) return;
       const chosen = four[Number(el.dataset.i)];
       db.ref("rooms/" + roomCode).update({
         phase: "answering", chosenJson: JSON.stringify({ ...chosen, at: Date.now() }), answers: null,
@@ -965,7 +1037,7 @@ function renderAnswer() {
   if (amParent()) {
     const list = playersList();
     const answers = roomData.answers || {};
-    const done = list.filter((p) => answers[p.pid]).length;
+    const done = list.filter((p) => validAnswer(answers[p.pid])).length;
     $("waitCount").textContent = `回答 ${done} / ${list.length}人`;
     $("waitPlayers").innerHTML = playerChips(true);
     $("btnReveal").disabled = done === 0;
@@ -978,10 +1050,10 @@ function renderReveal() {
   $("revealTopic").innerHTML = bigTopicHtml(chosen);
   const answers = roomData.answers || {};
   $("answers").innerHTML = playersList().map((p, i) => {
-    const a = answers[p.pid];
+    const a = validAnswer(answers[p.pid]);
     let body;
     if (!a) body = `<div class="none">未回答</div>`;
-    else if (a.type === "draw") body = `<img src="${a.data}" alt="${esc(p.name)}の答え">`;
+    else if (a.type === "draw") body = `<img src="${esc(a.data)}" alt="${esc(p.name)}の答え">`;
     else body = `<div class="txt">${esc(a.data)}</div>`;
     const role = p.pid === roomData.parentPid ? "（親）" : "";
     return `<div class="answer-card" style="animation-delay:${i * 0.22}s">
@@ -1083,6 +1155,7 @@ $("btnSubmitAnswer").addEventListener("click", async () => {
   try {
     await db.ref(`rooms/${roomCode}/answers/${myPid}`).set({
       name: myName, type: answerType, data, at: Date.now(),
+      chosenAt: currentChosenAt(), round: roomData ? roomData.round : null,
     });
     $("btnSubmitAnswer").textContent = "送信しました！送り直す";
     $("submitNote").textContent = "送信しました。全員の答えがそろったら一斉オープンです";
